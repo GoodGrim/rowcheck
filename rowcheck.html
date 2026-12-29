@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Rowcheck · CSV validator</title>
+  <style>
+:root {
+  --ink:#172136;
+  --muted:#637087;
+  --line:#e3e7ef;
+  --blue:#3158e8;
+  --mono:"Cascadia Mono",Consolas,monospace;
+  font-family:"Segoe UI Variable Text","Segoe UI",Arial,sans-serif;
+  color:var(--ink);
+  background:#f5f7fb;
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body,h1,h2,h3,p { margin:0 }
+button,input,textarea,select { color:inherit; font:inherit; min-width:0 }
+button,select { cursor:pointer }
+button,input,textarea,select,.filter {
+  border:1px solid #d7ddea;
+  background:white;
+  border-radius:9px;
+  padding:0 13px;
+  height:39px;
+}
+input,textarea,select { font-weight:400 }
+textarea { height:auto; padding:9px 12px; resize:vertical; line-height:1.45 }
+button {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  font-weight:600;
+  box-shadow:0 1px 2px #12274c09;
+  transition:background .14s, color .14s, border-color .14s;
+}
+button:hover:not(:disabled),.filter:hover { background:#f5f7fe; border-color:#c1cbe1 }
+:focus-visible,.filter:focus-within,#drop:focus-within { outline:3px solid #6485fa; outline-offset:2px }
+button:disabled { cursor:default; opacity:.5 }
+.primary { color:white; background:var(--blue); border-color:var(--blue); box-shadow:0 2px 4px #244fc722 }
+.primary:hover:not(:disabled) { background:#2146cf; border-color:#2146cf }
+.link,.small,.legend-item,.tab {
+  background:transparent;
+  border:0;
+  padding:0;
+  color:#49566b;
+  box-shadow:none;
+  height:32px;
+  border-radius:6px;
+}
+.link:hover:not(:disabled),.legend-item:hover:not(:disabled) { background:transparent; color:var(--blue) }
+.small { width:32px; color:#617089 }
+.small:hover:not(:disabled) { color:var(--blue); background:#eaf0ff }
+.icon { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; flex:none }
+.wrap { width:min(1160px,92%); margin:auto }
+.mast { background:white; border-bottom:1px solid var(--line) }
+.mast-inner,.brand,.right,.privacy,.file-bar,.current,.file-name,.actions,.summary-head,#legend,.toolbar,.tools,.tabs,
+.filter,.pagination,.pager,footer,.dialog-head,.switch { display:flex; align-items:center }
+.mast-inner,.file-bar,.summary-head,.toolbar,.pagination,.dialog-head { justify-content:space-between }
+.mast-inner { height:68px }
+.brand { font-size:22px; letter-spacing:-.85px; font-weight:730; gap:10px }
+.right { gap:22px; font-size:13px }
+.privacy { gap:8px; color:#526179; border-right:1px solid var(--line); padding-right:22px; line-height:21px }
+.dot { width:9px; height:9px; background:var(--tone); border-radius:50%; flex:none }
+.privacy .dot { width:7px; height:7px; background:#18ac81; box-shadow:0 0 0 4px #e8faf4 }
+.file-bar { margin:34px 0 25px; gap:20px }
+.current { gap:15px; min-width:0 }
+.file-icon { width:44px; flex:none }
+.file-text { min-width:0 }
+.file-name { gap:11px }
+h1 { font-size:clamp(21px,2vw,26px); font-weight:660; letter-spacing:-.8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#sample,.tab span { background:#e7edff; color:#3054d4; font-size:12px; line-height:21px; padding:0 8px; border-radius:6px; font-weight:600 }
+#metadata { margin-top:5px; color:var(--muted); white-space:pre-wrap; font-size:13px }
+.actions { gap:10px; flex:none }
+.file-bar button { height:42px; padding:0 16px }
+.card { background:white; border:1px solid #dfe4ee; border-radius:16px; box-shadow:0 2px 5px #202c5014,0 1px 1px #202c5003 }
+.summary { padding:19px 25px 18px }
+#total { font-weight:500; color:#45536a; font-size:18px; letter-spacing:-.35px }
+#total strong { color:var(--ink); font-size:25px; font-weight:690; letter-spacing:-.8px }
+#rules { font-size:13px; color:var(--blue) }
+#rules .icon { width:18px; height:18px }
+.valid { --tone:#29bb93; --dark:#087558; --tint:#e3f8f0 }
+.missing { --tone:#f6b03f; --dark:#905400; --tint:#fff3d9 }
+.number { --tone:#f27279; --dark:#bc3443; --tint:#ffeaed }
+.duplicate { --tone:#9375ef; --dark:#7042ca; --tint:#f0ebff }
+#map { display:grid; grid-template-columns:repeat(var(--blocks),minmax(0,1fr)); gap:4px; margin:17px 0 13px }
+#map button { padding:0; border-radius:4px; height:31px; background:var(--tone); border:0; box-shadow:none }
+#map button:hover { filter:brightness(.9); transform:translateY(-2px) }
+#legend { gap:28px; flex-wrap:wrap; row-gap:4px }
+.legend-item { font-weight:400; font-size:13px; height:24px }
+.legend-item b { font-weight:650; color:var(--ink) }
+.data { margin-top:20px; overflow:hidden }
+.toolbar { padding:0 24px; gap:12px }
+.tabs { gap:26px }
+.tab { height:68px; border-radius:0; border-bottom:3px solid transparent; padding-top:3px; color:#5d6a80 }
+.tab[aria-pressed=true],.tab:hover:not(:disabled) { color:var(--blue); background:white; border-color:var(--blue) }
+.tab span { border-radius:12px; padding:0 7px; min-width:21px }
+.tab[aria-pressed=false] span { color:#627086; background:#f0f2f7 }
+.tools { gap:10px; font-size:13px }
+.search { position:relative }
+.search .icon { position:absolute; top:10px; left:12px; color:#76849a }
+.search input { width:212px; padding-left:37px; height:37px }
+input::placeholder { color:#77849a }
+.filter { position:relative; height:37px; padding:0 }
+.filter .icon { position:absolute; left:10px; pointer-events:none }
+.filter select {
+  appearance:none;
+  padding:0 30px 0 34px;
+  border:0;
+  height:100%;
+  background:transparent;
+  font-weight:550;
+  field-sizing:content;
+  outline:none;
+}
+.filter::after {
+  content:""; position:absolute; right:13px; top:13px; width:6px; height:6px;
+  transform:rotate(45deg); border:solid #586477; border-width:0 1.6px 1.6px 0; pointer-events:none;
+}
+.scroll { overflow:auto }
+table { width:100%; border-collapse:collapse; text-align:left; white-space:nowrap; font-size:14px }
+th,td { border-block:1px solid var(--line); padding:0 16px }
+th {
+  height:42px;
+  background:#f8f9fc;
+  color:#586780;
+  font-size:12.5px;
+  font-weight:600;
+  max-width:240px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+td { height:54px; color:#2c384f }
+.line { width:8%; padding-left:25px; color:var(--muted) }
+td.line { font-family:var(--mono); font-size:13px }
+.numeric { text-align:right }
+.cell span { max-width:265px; display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; white-space:pre }
+.cell:first-of-type + .cell { font-family:var(--mono); font-size:13px }
+.flag { font-weight:600; color:var(--dark) }
+.flag.missing { border:1px dashed #e5aa43; font-family:"Segoe UI",sans-serif; font-size:12px; border-radius:5px; padding:2px 9px; background:#fffaf0; font-weight:500 }
+.status { padding-left:4%; width:22% }
+.badge { color:var(--dark); background:var(--tint); display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; padding:5px 10px; border-radius:20px }
+.badge .icon { width:14px; height:14px; stroke-width:2 }
+.action { text-align:center; padding-right:25px; width:7% }
+.action .icon { width:16px; height:16px }
+tbody tr:hover { background:#f9faff }
+tr.selected { background:#edf3ff; box-shadow:inset 3px 0 var(--blue) }
+.pagination { padding:12px 24px; font-size:13px; color:var(--muted) }
+.pager { gap:14px }
+.pager button { border:1px solid var(--line) }
+.pager button:disabled { opacity:.45 }
+#empty { text-align:center; padding:38px 18px; border-bottom:1px solid var(--line) }
+#empty p { margin:8px auto 16px }
+footer { justify-content:center; gap:7px; color:var(--muted); padding:22px 0 28px; font-size:12.5px }
+footer .icon { width:15px }
+body:has(dialog[open]) { overflow:hidden }
+dialog { width:min(490px,94vw); max-height:90dvh; color:var(--ink); padding:0; border:none; border-radius:18px; box-shadow:0 20px 85px #1216333d }
+dialog[open],form,#content,.field { display:flex; flex-direction:column }
+dialog::backdrop { background:#111c3655; backdrop-filter:blur(3px) }
+.dialog-head,.dialog-actions { padding:17px 24px; flex:none }
+.dialog-head { border-bottom:1px solid var(--line) }
+h2 { font-size:20px; letter-spacing:-.5px; font-weight:650 }
+h3 { font-size:15px; margin-bottom:-9px }
+form { min-height:0 }
+#content { padding:20px 24px 24px; gap:17px; overflow:auto }
+#content>* { flex:none }
+.field { font-weight:600; gap:6px; overflow-wrap:anywhere }
+p,small { line-height:1.55; color:var(--muted); font-weight:400 }
+small { font-size:13px }
+.dialog-actions { border-top:1px solid var(--line) }
+.dialog-actions .actions { justify-content:flex-end }
+#restore { color:var(--blue); align-self:flex-start; height:21px }
+.switch { background:#f0f3f9; border-radius:10px; padding:4px }
+.switch button { flex:1; height:34px; border:0 }
+.switch button[aria-pressed=false] { color:var(--muted); background:transparent; box-shadow:none }
+#drop {
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;
+  border:1.5px dashed #adc0f8; border-radius:12px; background:#f7f9ff; padding:28px 10px; overflow-wrap:anywhere;
+}
+#drop .icon { color:var(--blue); width:26px; height:26px }
+#chosen { max-width:100% }
+#drop.over,#drop:hover { background:#eef2ff }
+#file { position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer }
+#paste { font:13px/1.55 var(--mono) }
+#error { color:#b5263e; margin-bottom:12px; overflow-wrap:anywhere }
+.hint { color:var(--dark) }
+.rule-row { display:grid; grid-template-columns:1fr 74px 44%; align-items:center; gap:8px; overflow-wrap:anywhere }
+.rule-row input { height:17px; width:17px; justify-self:center; accent-color:var(--blue) }
+.rule-row select { padding:0 6px; font-size:13px }
+.rule-head { color:var(--muted); font-size:12px; font-weight:600; margin-bottom:-7px }
+.rule-head :nth-child(2) { text-align:center }
+
+@media (max-width:1000px) {
+  .wrap { width:94% }
+  .toolbar { padding:0 17px }
+  .tabs { gap:17px }
+  .search input { width:169px }
+  th,td { padding-inline:10px }
+  .line { padding-left:17px }
+  .status { padding-left:20px }
+  .action { padding-right:17px }
+}
+@media (max-width:800px) {
+  .file-bar { align-items:flex-start; flex-direction:column; margin:24px 0 18px; gap:16px }
+  .current { width:100% }
+  .file-bar .actions { width:100% }
+  .actions button { flex:1 }
+  .toolbar { flex-direction:column; align-items:stretch; gap:14px; padding-bottom:15px }
+  .tab { height:53px }
+  .search { flex:1; min-width:0 }
+  .search input { width:100% }
+  .summary { padding:15px 18px }
+  #legend { gap:5px 15px }
+  #map { gap:3px }
+  #map button { border-radius:3px }
+}
+@media (max-width:700px) {
+  .wrap { width:calc(100% - 32px) }
+  .mast-inner { height:59px }
+  .brand { font-size:20px; gap:8px }
+  .brand svg { width:29px }
+  .right { gap:12px; font-size:12px }
+  .privacy { padding-right:12px }
+  .file-icon { width:36px }
+  .current { gap:10px }
+  .file-name { gap:7px }
+  h1 { font-size:20px }
+  #sample { font-size:11px; padding:0 6px }
+  #metadata { font-size:12px; margin-top:3px }
+  .file-bar button { padding:0 6px; font-size:13px; gap:6px; height:40px }
+  .summary { padding:12px 15px }
+  #total { font-size:15px }
+  #total strong { font-size:20px }
+  #rules { font-size:12px; gap:5px }
+  #map { grid-template-columns:repeat(var(--compact),minmax(0,1fr)); margin:12px 0 }
+  #map button { height:21px }
+  #legend { display:grid; grid-template-columns:1fr 1fr }
+  .legend-item { justify-content:flex-start; font-size:12px; gap:6px }
+  .card { border-radius:13px }
+  .data { margin-top:16px }
+  .toolbar { padding:0 14px 14px }
+  .tabs { gap:10px; justify-content:space-between }
+  .tab { font-size:13px; gap:5px }
+  .tab span { padding:0 5px; font-size:11px; min-width:18px; line-height:19px }
+  .tools { gap:7px }
+  .tools input { font-size:14px }
+  .scroll { overflow:visible }
+  table,tbody { display:block; white-space:normal }
+  thead { display:none }
+  tbody tr {
+    display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:10px;
+    padding:12px 16px 17px; border-top:1px solid var(--line);
+  }
+  td,td.line,.status,.action { width:auto; padding:0; border:none; height:auto; font-size:13px }
+  td.line::before { content:"Line " }
+  .action { grid-column:3; grid-row:1 }
+  .status { grid-column:2; grid-row:1 }
+  .action button { border:1px solid var(--line); width:35px; height:35px }
+  .cell { grid-column:1/-1; display:flex; justify-content:space-between; gap:12px; text-align:right; overflow-wrap:anywhere }
+  .cell::before { content:attr(data-label); color:var(--muted); text-align:left; font:13px "Segoe UI",sans-serif; max-width:45% }
+  .cell span { max-width:60%; white-space:pre-wrap }
+  .pagination { border-top:1px solid var(--line); padding:12px 15px }
+  footer { align-items:flex-start; font-size:12px; line-height:1.4 }
+  .dialog-head,.dialog-actions,#content { padding:15px }
+  .rule-row { grid-template-columns:1fr 56px 46%; gap:6px }
+  .rule-row select { font-size:12px; padding:0 }
+}
+@media (max-width:380px) {
+  .wrap { width:calc(100% - 20px) }
+  .tabs { gap:5px }
+  .tab { font-size:12px; gap:3px }
+  .privacy { display:none }
+  h1 { font-size:18px }
+  .summary,.toolbar { padding-inline:10px }
+  #rules { font-size:11px }
+  #total { font-size:14px }
+  #legend { column-gap:7px }
+  .legend-item { gap:4px }
+}
+</style>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+          <rect width="34" height="34" rx="10" fill="#3459ed"/>
+          <path d="M8 9h18M8 16h9M8 23h5" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="m17 22 3.5 3.5L27 17" fill="none" stroke="#b9ffde" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Rowcheck
+      </div>
+      <div class="right">
+        <span class="privacy"><span class="dot"></span>Local only</span>
+        <button class="link" id="guide" data-icon="help">Quick guide</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="file-bar" aria-label="Current CSV">
+      <div class="current">
+        <svg class="file-icon" viewBox="0 0 44 52" aria-hidden="true">
+          <path d="M9 2h18l13 13v30a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Z" fill="#e6ecff" stroke="#a8bbff" stroke-width="1.5"/>
+          <path d="M27 2v9a4 4 0 0 0 4 4h9" fill="#bdcbff" stroke="#a8bbff" stroke-width="1.5"/>
+          <rect x="0" y="23" rx="4" width="36" height="19" fill="#365bed"/>
+          <text x="18" y="36.5" fill="white" text-anchor="middle" font-size="11.5" font-weight="700">CSV</text>
+        </svg>
+        <div class="file-text">
+          <div class="file-name"><h1 id="filename"></h1><span id="sample">Sample</span></div>
+          <div id="metadata"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="import" data-icon="upload">Import CSV</button>
+        <button id="export" class="primary" data-icon="download">Export valid rows</button>
+      </div>
+    </section>
+
+    <section class="card summary" aria-label="Validation overview">
+      <div class="summary-head">
+        <div id="total" role="status"></div>
+        <button id="rules" class="link" data-icon="sliders">Validation rules</button>
+      </div>
+      <div id="map" role="group" aria-label="Row status in file order. Use left and right arrows to browse."></div>
+      <div id="legend"></div>
+    </section>
+
+    <section class="card data" aria-label="CSV records">
+      <div class="toolbar">
+        <div class="tabs" id="views" role="group" aria-label="Row filters"></div>
+        <div class="tools">
+          <label class="search" data-icon="search">
+            <input id="query" type="search" aria-label="Search rows" placeholder="Search rows…">
+          </label>
+          <label class="filter" data-icon="filter">
+            <select id="kind" aria-label="Filter by issue">
+              <option value="">All issues</option>
+              <option value="missing">Missing value</option>
+              <option value="number">Invalid number</option>
+              <option value="duplicate">Duplicate key</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead id="head"></thead>
+          <tbody id="body"></tbody>
+        </table>
+      </div>
+      <div id="empty" hidden>
+        <h2></h2><p></p><button id="reset">Show all rows</button>
+      </div>
+      <div class="pagination">
+        <span id="range" role="status"></span>
+        <div class="pager">
+          <button id="prev" class="small" aria-label="Previous page" data-icon="left"></button>
+          <span id="page"></span>
+          <button id="next" class="small" aria-label="Next page" data-icon="right"></button>
+        </div>
+      </div>
+    </section>
+    <footer data-icon="shield">Files stay on this device. Changes last until you reload or import another file.</footer>
+  </main>
+
+  <dialog id="modal" aria-labelledby="title">
+    <div class="dialog-head">
+      <h2 id="title"></h2>
+      <button class="small" id="close" aria-label="Close" data-icon="close"></button>
+    </div>
+    <form id="form">
+      <div id="content"></div>
+      <div class="dialog-actions">
+        <div id="error" role="alert" hidden></div>
+        <div class="actions">
+          <button type="button" id="cancel">Cancel</button>
+          <button class="primary" id="confirm">Save</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="import-template">
+    <p>Start with a header row. Importing replaces this review, including any edits.</p>
+    <div class="switch">
+      <button type="button" id="from-file" aria-pressed="true">Open file</button>
+      <button type="button" id="from-text" aria-pressed="false">Paste data</button>
+    </div>
+    <label id="drop">
+      <input id="file" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain,text/tab-separated-values">
+      <span data-icon="upload"></span>
+      <strong id="chosen">Choose a file or drop it here</strong>
+      <small>UTF-8 text · Up to 2 MiB and 10,000 rows</small>
+    </label>
+    <textarea id="paste" aria-label="CSV text" spellcheck="false" rows="7" hidden placeholder="SKU,Item name,Quantity&#10;ST-401,Paper tape,24"></textarea>
+    <label class="field">Delimiter
+      <select id="delimiter">
+        <option value="auto">Detect from header</option>
+        <option value=",">Comma</option>
+        <option value=";">Semicolon</option>
+        <option value="tab">Tab</option>
+        <option value="|">Pipe</option>
+      </select>
+    </label>
+    <button id="restore" type="button" class="link">Load the sample instead</button>
+  </template>
+
+  <template id="guide-template">
+    <h3>1. Bring in a CSV</h3>
+    <p>Open a UTF-8 file or paste a table with unique column names. Use double quotes around fields containing delimiters or line breaks. Double a quote to include it inside a field.</p>
+    <h3>2. Check the rules</h3>
+    <p>Every column starts as required. Rowcheck recognizes common quantity and price headers and picks the first SKU or ID as a unique key. Change these choices in Validation rules.</p>
+    <h3>3. Review flagged rows</h3>
+    <p>Each block on the map shows a row or a group of rows in file order. Select a block to find it in All rows. Use the pencil to fix a record. Line numbers refer to the original file, including the header and blank lines.</p>
+    <h3>4. Export a clean subset</h3>
+    <p>Export includes every valid row, even outside the current filter. Rowcheck quotes fields and adds an apostrophe before potential spreadsheet formulas, including signed values. Import as text to preserve identifiers and leading zeros.</p>
+  </template>
+  <script>
+'use strict';
+
+const Rowcheck = (() => {
+  const limits = { bytes: 2 * 1024 * 1024, rows: 10000, columns: 48, field: 4096 };
+  const delimiters = { ',': 'Comma', ';': 'Semicolon', '\t': 'Tab', '|': 'Pipe' };
+  const types = {
+    text: 'Text',
+    whole: 'Whole number ≥ 0',
+    price: 'Decimal ≥ 0',
+    decimal: 'Signed decimal'
+  };
+
+  function detectDelimiter(source) {
+    const counts = new Map(Object.keys(delimiters).map(key => [key, 0]));
+    let quoted = false;
+    for (const char of source) {
+      if (char === '"') quoted = !quoted;
+      if (quoted) continue;
+      if (char === '\n') break;
+      if (counts.has(char)) counts.set(char, counts.get(char) + 1);
+    }
+    return [...counts].sort((a, b) => b[1] - a[1])[0][0];
+  }
+
+  function parse(source, delimiter = 'auto') {
+    if (new TextEncoder().encode(source).length > limits.bytes)
+      throw new Error('Choose a file or paste a sample up to 2 MiB.');
+    if (source.includes('\0')) throw new Error('Use plain UTF-8 text without null characters.');
+    const normalized = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const text = normalized.replace(/^\n+/, '');
+    if (!text) throw new Error('Add a header and at least one data row.');
+    const separator = delimiter === 'auto' ? detectDelimiter(text) : delimiter;
+    if (!Object.hasOwn(delimiters, separator)) throw new Error('Unsupported delimiter.');
+
+    const rows = [];
+    let headers;
+    let line = 1 + normalized.length - text.length;
+    let start = line;
+    let fields = [];
+    let value = '';
+    let quoted = false;
+    let closed = false;
+
+    function endField() {
+      if (fields.length >= limits.columns) throw new Error('Use at most 48 columns.');
+      if (value.length > limits.field) throw new Error('Line ' + start + ': a field exceeds 4,096 characters.');
+      fields.push(value);
+      value = '';
+      closed = false;
+    }
+
+    function endRow() {
+      if (!headers) {
+        headers = fields.map(s => s.trim());
+        if (headers.includes('')) throw new Error('Give every column a name.');
+        if (new Set(headers.map(s => s.toLowerCase())).size !== headers.length)
+          throw new Error('Column names must be unique. Check the header.');
+      } else {
+        if (fields.length !== headers.length)
+          throw new Error('Line ' + start + ': expected ' + headers.length + ' fields, found ' + fields.length + '. Check the delimiter and quotes.');
+        if (rows.length >= limits.rows) throw new Error('Use at most 10,000 data rows.');
+        rows.push({ line: start, cells: fields });
+      }
+      fields = [];
+    }
+
+    // Only a delimiter, a record ending or EOF may follow a closing quote.
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (quoted) {
+        if (char === '"' && text[i + 1] === '"') {
+          value += '"';
+          i++;
+        } else if (char === '"') {
+          quoted = false;
+          closed = true;
+        } else {
+          value += char;
+          if (char === '\n') line++;
+        }
+      } else if (char === separator) endField();
+      else if (char === '\n') {
+        if (fields.length || value || closed) {
+          endField();
+          endRow();
+        }
+        start = ++line;
+      } else if (closed) throw new Error('Line ' + line + ': unexpected text after a closing quote.');
+      else if (char === '"') {
+        if (value) throw new Error('Line ' + line + ': unexpected quote. Quote the entire field.');
+        quoted = true;
+      } else value += char;
+    }
+    if (quoted) throw new Error('Line ' + start + ': missing a closing quote.');
+    if (fields.length || value || closed) {
+      endField();
+      endRow();
+    }
+    if (!rows.length) throw new Error('Add at least one data row below the header.');
+    return { headers, rows, separator };
+  }
+
+  function defaults(headers) {
+    return {
+      key: headers.findIndex(s => /^(sku|id)$/i.test(s)),
+      columns: headers.map(name => ({
+        required: true,
+        type: /^(qty|quantity|stock|count)$/i.test(name) ? 'whole' :
+          /^(unit[ _-]?)?(price|cost)$/i.test(name) ? 'price' : 'text'
+      }))
+    };
+  }
+
+  const patterns = {
+    whole: /^\d+$/,
+    price: /^\d+(?:\.\d+)?$/,
+    decimal: /^[+-]?\d+(?:\.\d+)?$/
+  };
+
+  function validate(rows, { key, columns }) {
+    const groups = new Map();
+    if (key >= 0) {
+      for (const row of rows) {
+        const id = row.cells[key].trim();
+        if (!id) continue;
+        if (!groups.has(id)) groups.set(id, []);
+        groups.get(id).push(row.line);
+      }
+    }
+    return rows.map(row => {
+      const issues = [];
+      row.cells.forEach((raw, column) => {
+        const value = raw.trim();
+        const rule = columns[column];
+        if (!value) {
+          if (rule.required || column === key)
+            issues.push({ column, kind: 'missing', message: 'Enter a value for this required field.' });
+          return;
+        }
+        if (rule.type !== 'text' && !patterns[rule.type].test(value))
+          issues.push({ column, kind: 'number', message: {
+            whole: 'Use only digits, like 0 or 24.',
+            price: 'Use a nonnegative number, like 12.50.',
+            decimal: 'Use a number, like 12 or -3.50.'
+          }[rule.type] });
+        if (column === key && groups.get(value).length > 1) {
+          const lines = groups.get(value);
+          const other = lines[0] === row.line ? lines[1] : lines[0];
+          issues.push({ column, kind: 'duplicate', message: 'This key also appears on line ' + other +
+            (lines.length > 2 ? ' and ' + (lines.length - 2) + ' more' : '') + '. Use a unique value.' });
+        }
+      });
+      return { ...row, issues };
+    });
+  }
+
+  // Check the first meaningful character even after control or format marks.
+  function protect(value) {
+    return /^(?:[\t\r\n]|[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠])/u.test(value) ? "'" + value : value;
+  }
+
+  function exportValid(headers, checked) {
+    const valid = checked.filter(row => !row.issues.length);
+    if (!valid.length) throw new Error('Resolve at least one row before exporting.');
+    const record = cells => cells.map(value => '"' + protect(value).replaceAll('"', '""') + '"').join(',');
+    return '\uFEFF' + [record(headers), ...valid.map(row => record(row.cells))].join('\r\n') + '\r\n';
+  }
+
+  return { parse, defaults, validate, exportValid, limits, delimiters, types };
+})();
+
+if (typeof module !== 'undefined') module.exports = Rowcheck;
+</script>
+  <script>
+'use strict';
+
+const sampleCSV = `SKU,Item name,Bin,Quantity,Unit price
+WH-1001,Cotton gloves,A-01,48,3.20
+WH-1002,Measuring tape,A-02,32,7.90
+WH-1003,Folding ruler,A-03,16,9.25
+WH-1004,"Utility blades, 10 pack",A-04,60,4.00
+WH-1005,Canvas tool roll,,18,24.50
+WH-1006,Steel square,A-06,25,6.90
+WH-1007,Corner clamp,A-07,15,13.00
+WH-1008,Drill bit set,A-08,12,17.50
+WH-1009,Safety glasses,B-01,72,5.80
+WH-1010,Magnetic tray,B-02,11,6.00
+WH-1011,Brass padlock,B-03,20,8.40
+WH-1012,Hex key set,B-04,ten,12.90
+WH-1013,Wire cutters,B-05,13,18.00
+WH-1014,Steel caliper,B-06,25,19.75
+WH-1015,Wood mallet,B-07,6,14.25
+WH-1016,Bench brush,B-08,42,6.70
+WH-1017,Box cutter,C-01,27,3.20
+WH-1018,Wire brush,C-02,0,4.25
+WH-1019,Brass hinges,C-03,24,6.50
+WH-1020,Mounting plate,C-04,19,7.00
+WH-1021,Door stop,C-05,10,2.70
+WH-1022,Steel chain,C-06,20,4.35
+WH-1023,Spring latch,C-07,58,3.95
+WH-1024,Toggle bolt,C-08,80,1.35
+WH-1025,Cable clips,D-01,50,2.40
+WH-1026,Hook strip,D-02,40,3.80
+WH-1027,Magnetic hooks,D-03,26,9.80
+WH-1028,Wall anchors,D-04,120,
+WH-1029,Lock washers,D-05,120,0.40
+WH-1030,Hex bolts,D-06,250,0.20
+WH-1031,Flat washers,D-07,300,0.15
+WH-1032,Socket screws,D-08,260,0.35
+WH-1033,Picture wire,E-01,26,2.50
+WH-1034,Rope clips,E-02,33,4.80
+WH-1035,Storage hooks,E-03,18,2.10
+WH-1019,Hinge pins,E-04,45,1.80
+WH-1037,Steel bracket,E-05,20,4.90
+WH-1038,Swivel caster,E-06,16,12.00
+WH-1039,Plastic feet,E-07,40,1.00
+WH-1040,Anchor chain,E-08,12,9.80
+WH-1041,Shipping labels,F-01,150,6.75
+WH-1042,Bubble wrap,F-02,10,29.90
+WH-1043,Packing tape,F-03,36,4..50
+WH-1044,Cardboard tube,F-04,52,1.80
+WH-1045,"Mailers, size S",F-05,44,9.00
+WH-1046,"Mailers, size M",F-06,30,11.00
+WH-1047,Paper filler,F-07,63,5.40
+WH-1048,Twine spool,F-08,40,3.50`;
+
+if (typeof module !== 'undefined') module.exports = sampleCSV;
+</script>
+  <script>
+'use strict';
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const icons = {
+    upload: 'M12 15V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5',
+    download: 'M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+    help: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3h.01',
+    sliders: 'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+    search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
+    filter: 'M3 5h18M6 12h12M9 19h6',
+    edit: 'm15 5 4 4M4 16 16 4q2-2 4 0t0 4L8 20l-5 1Z',
+    left: 'm15 6-6 6 6 6',
+    right: 'm9 6 6 6-6 6',
+    close: 'M6 6l12 12M6 18 18 6',
+    shield: 'M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM9 12l2 2 4-4',
+    valid: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
+    missing: 'M9 3h6m4 0q2 0 2 2m0 4v6m0 4q0 2-2 2m-4 0H9m-4 0q-2 0-2-2m0-4V9m0-4q0-2 2-2',
+    number: 'M10 3 6 21M18 3l-4 18M4 9h17M3 15h17',
+    duplicate: 'M8 10q0-2 2-2h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2ZM15 4q0-1-2-1H5q-2 0-2 2v8q0 2 1 2'
+  };
+  const labels = { valid: 'Valid', missing: 'Missing value', number: 'Invalid number', duplicate: 'Duplicate key' };
+  const pageSize = 10;
+  const modal = $('modal');
+  let csv, rules, records, validCount, view, page, highlight, fileName;
+  let importSession = 0;
+
+  function make(tag, className = '', text = '') {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = text;
+    return el;
+  }
+
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('icon');
+    path.setAttribute('d', icons[name]);
+    svg.append(path);
+    return svg;
+  }
+
+  function button(text, className, action) {
+    const el = make('button', className, text);
+    el.type = 'button';
+    el.onclick = action;
+    return el;
+  }
+
+  function select(options, current, label) {
+    const el = make('select');
+    el.setAttribute('aria-label', label);
+    for (const [value, text] of options) el.add(new Option(text, value));
+    el.value = current;
+    return el;
+  }
+
+  function load(text, name, delimiter) {
+    csv = Rowcheck.parse(text, delimiter);
+    rules = Rowcheck.defaults(csv.headers);
+    fileName = name || 'warehouse_stock.csv';
+    $('filename').textContent = fileName;
+    $('filename').title = fileName;
+    $('sample').hidden = Boolean(name);
+    $('metadata').textContent = [
+      csv.rows.length + (csv.rows.length === 1 ? ' row' : ' rows'),
+      csv.headers.length + (csv.headers.length === 1 ? ' column' : ' columns'),
+      Rowcheck.delimiters[csv.separator] + ' delimiter'
+    ].join('   ·   ');
+    resetFilters();
+    check();
+    setView(validCount === records.length ? 'all' : 'issues');
+  }
+
+  function resetFilters() {
+    $('kind').value = '';
+    $('query').value = '';
+    highlight = null;
+    page = 0;
+  }
+
+  function setView(next, kind = '') {
+    resetFilters();
+    view = next;
+    $('kind').value = kind;
+    renderTable();
+  }
+
+  function check() {
+    records = Rowcheck.validate(csv.rows, rules);
+    validCount = records.filter(r => !r.issues.length).length;
+    $('export').disabled = !validCount;
+    $('export').title = validCount ? 'Export all valid records as CSV' : 'No valid rows to export';
+    $('total').replaceChildren(make('strong', '', String(validCount)), ' of ' + records.length +
+      (records.length === 1 ? ' row valid' : ' rows valid'));
+    const legend = $('legend');
+    legend.replaceChildren();
+    for (const [kind, label] of Object.entries(labels)) {
+      const count = kind === 'valid' ? validCount :
+        records.filter(row => row.issues.some(issue => issue.kind === kind)).length;
+      const item = button('', 'legend-item ' + kind, () => {
+        if (kind === 'valid') setView('valid');
+        else setView('issues', kind);
+      });
+      item.append(make('span', 'dot'), label, make('b', '', count));
+      item.disabled = count === 0;
+      legend.append(item);
+    }
+    renderMap();
+  }
+
+  function renderMap() {
+    const map = $('map');
+    map.replaceChildren();
+    const size = Math.min(48, records.length);
+    for (let i = 0; i < size; i++) {
+      const start = Math.floor(i * records.length / size);
+      const group = records.slice(start, Math.floor((i + 1) * records.length / size));
+      const target = group.find(row => row.issues.length) || group[0];
+      const kind = target.issues[0]?.kind || 'valid';
+      const block = button('', kind, () => {
+        resetFilters();
+        view = 'all';
+        page = Math.floor(records.indexOf(target) / pageSize);
+        highlight = target.line;
+        renderTable();
+        const selected = $('body').querySelector('.selected');
+        selected.querySelector('button').focus({ preventScroll: true });
+        selected.scrollIntoView({ block: 'nearest' });
+      });
+      block.title = group.length === 1 ? 'Line ' + target.line + ' · ' + labels[kind] :
+        'Lines ' + group[0].line + '–' + group.at(-1).line + ' · ' +
+        group.filter(row => row.issues.length).length + ' flagged';
+      block.setAttribute('aria-label', block.title);
+      block.tabIndex = i ? -1 : 0;
+      block.onkeydown = event => {
+        const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: size - 1 }[event.key];
+        if (next === undefined || !map.children[next]) return;
+        event.preventDefault();
+        block.tabIndex = -1;
+        map.children[next].tabIndex = 0;
+        map.children[next].focus();
+      };
+      map.append(block);
+    }
+    map.style.setProperty('--blocks', size);
+    map.style.setProperty('--compact', size > 24 ? Math.ceil(size / 2) : size);
+  }
+
+  function renderTable() {
+    const tabs = $('views');
+    const focus = document.activeElement;
+    const activeIndex = [...tabs.children].indexOf(focus);
+    tabs.replaceChildren();
+    for (const [id, label, count] of [
+      ['issues', 'Needs review', records.length - validCount],
+      ['all', 'All rows', records.length],
+      ['valid', 'Valid', validCount]
+    ]) {
+      const tab = button(label, 'tab', () => setView(id));
+      tab.append(make('span', '', count));
+      tab.setAttribute('aria-pressed', view === id);
+      tabs.append(tab);
+    }
+    if (activeIndex >= 0) tabs.children[activeIndex].focus();
+    $('kind').options[0].text = view === 'issues' ? 'All issues' : 'Filter by issue';
+    const kind = $('kind').value;
+    const term = $('query').value.trim().toLowerCase();
+    const items = records.filter(row =>
+      (view === 'all' || (view === 'valid' ? !row.issues.length : row.issues.length > 0)) &&
+      (!kind || row.issues.some(issue => issue.kind === kind)) &&
+      (!term || row.cells.some(cell => cell.toLowerCase().includes(term)))
+    );
+    const pages = Math.max(1, Math.ceil(items.length / pageSize));
+    page = Math.min(page, pages - 1);
+    const start = page * pageSize;
+    const end = Math.min(start + pageSize, items.length);
+    $('range').textContent = (end ? (start + 1) + '–' + end + ' of ' : '') + items.length +
+      (items.length === 1 ? ' row' : ' rows');
+    $('page').textContent = (page + 1) + ' / ' + pages;
+    $('prev').disabled = page === 0;
+    $('next').disabled = page === pages - 1;
+    $('empty').hidden = !!items.length;
+    const clear = view === 'issues' && validCount === records.length;
+    $('empty').querySelector('h2').textContent = clear ? 'All rows are valid' : 'No matching rows';
+    $('empty').querySelector('p').textContent = clear ? 'Your CSV is ready to export.' : 'Try a different search or filter.';
+    const head = make('tr');
+    head.append(make('th', 'line', 'Line'));
+    csv.headers.forEach((name, column) => {
+      const cell = make('th', rules.columns[column].type === 'text' ? '' : 'numeric', name);
+      cell.title = name;
+      head.append(cell);
+    });
+    head.append(make('th', 'status', 'Status'), make('th', 'action', 'Edit'));
+    $('head').replaceChildren(head);
+    $('body').replaceChildren(...items.slice(start, end).map(renderRow));
+  }
+
+  function renderRow(row) {
+    const tr = make('tr', row.line === highlight ? 'selected' : '');
+    tr.append(make('td', 'line', row.line));
+    row.cells.forEach((value, column) => {
+      const issue = row.issues.find(item => item.column === column);
+      const cell = make('td', 'cell' + (rules.columns[column].type === 'text' ? '' : ' numeric'));
+      cell.dataset.label = csv.headers[column];
+      const content = make('span', issue ? 'flag ' + issue.kind : '',
+        value.trim() ? value : issue ? 'Empty' : '—');
+      content.title = issue ? issue.message : value;
+      cell.append(content);
+      tr.append(cell);
+    });
+    const status = make('td', 'status');
+    const kind = $('kind').value || row.issues[0]?.kind || 'valid';
+    const badge = make('span', 'badge ' + kind, labels[kind]);
+    badge.prepend(icon(kind));
+    status.append(badge);
+    if (row.issues.length > 1) status.append(' +' + (row.issues.length - 1));
+    status.title = row.issues.map(issue => csv.headers[issue.column] + ' · ' + issue.message).join('\n');
+    const edit = button('', 'small', () => openEditor(row));
+    edit.append(icon('edit'));
+    edit.title = 'Edit line ' + row.line;
+    edit.setAttribute('aria-label', edit.title);
+    const action = make('td', 'action');
+    action.append(edit);
+    tr.append(status, action);
+    return tr;
+  }
+
+  function showDialog(title, submit, onSubmit, template) {
+    $('title').textContent = title;
+    $('confirm').textContent = submit;
+    $('confirm').disabled = false;
+    $('cancel').hidden = !onSubmit;
+    $('error').hidden = true;
+    $('content').replaceChildren();
+    if (template) {
+      $('content').append($(template + '-template').content.cloneNode(true));
+      $('content').querySelectorAll('[data-icon]').forEach(el => el.prepend(icon(el.dataset.icon)));
+    }
+    $('form').onsubmit = event => {
+      event.preventDefault();
+      if (onSubmit) onSubmit();
+      else modal.close();
+    };
+    modal.showModal();
+    $('content').scrollTop = 0;
+  }
+
+  function openEditor(row) {
+    const inputs = [];
+    showDialog('Edit line ' + row.line, 'Save changes', () => {
+      const original = csv.rows.find(r => r.line === row.line);
+      original.cells = inputs.map(el => el.value);
+      modal.close();
+      check();
+      renderTable();
+    });
+    $('content').append(make('p', '', 'Saving rechecks the entire file. Source line numbers stay the same.'));
+    row.cells.forEach((value, column) => {
+      const label = make('label', 'field', csv.headers[column]);
+      const input = make('textarea');
+      input.value = value;
+      input.maxLength = Rowcheck.limits.field;
+      input.rows = value.includes('\n') || value.length > 50 ? 3 : 1;
+      input.spellcheck = false;
+      label.append(input);
+      for (const issue of row.issues.filter(issue => issue.column === column)) {
+        input.setAttribute('aria-invalid', 'true');
+        label.append(make('small', 'hint ' + issue.kind, issue.message));
+      }
+      inputs.push(input);
+      $('content').append(label);
+    });
+    inputs[row.issues[0]?.column ?? 0].focus();
+  }
+
+  function openRules() {
+    const fields = [];
+    const key = select([[-1, 'No unique key'], ...csv.headers.entries()], rules.key, 'Unique key');
+    showDialog('Validation rules', 'Apply rules', () => {
+      rules = {
+        key: Number(key.value),
+        columns: fields.map(({ required, type }) => ({ required: required.checked, type: type.value }))
+      };
+      modal.close();
+      check();
+      setView(validCount === records.length ? 'all' : 'issues');
+    });
+    const label = make('label', 'field', 'Unique key');
+    label.append(key);
+    $('content').append(label, make('p', '', 'Keys are required and case-sensitive. Spaces at the edges are ignored. Every row sharing a key is flagged.'));
+    const head = make('div', 'rule-row rule-head');
+    for (const title of ['Column', 'Required', 'Format']) head.append(make('span', '', title));
+    $('content').append(head);
+    csv.headers.forEach((name, index) => {
+      const row = make('div', 'rule-row');
+      const required = make('input');
+      required.type = 'checkbox';
+      required.setAttribute('aria-label', 'Require ' + name);
+      const type = select(Object.entries(Rowcheck.types), rules.columns[index].type, 'Format for ' + name);
+      fields.push({ required, type, original: rules.columns[index].required });
+      required.onchange = () => { fields[index].original = required.checked; };
+      row.append(make('span', '', name), required, type);
+      $('content').append(row);
+    });
+    key.onchange = () => fields.forEach((field, index) => {
+      field.required.disabled = index === Number(key.value);
+      field.required.checked = field.required.disabled || field.original;
+    });
+    key.onchange();
+  }
+
+  function showError(message) {
+    $('error').textContent = message;
+    $('error').hidden = false;
+  }
+
+  function openImport() {
+    const session = ++importSession;
+    let file, paste = false;
+    showDialog('Import CSV', 'Check rows', async () => {
+      if (!paste && !file) return showError('Choose a file first, or switch to Paste data.');
+      if (!paste && file.size > Rowcheck.limits.bytes) return showError('Choose a file up to 2 MiB.');
+      $('confirm').disabled = true;
+      const delimiter = $('delimiter').value;
+      const name = paste ? 'pasted_data.csv' : file.name;
+      try {
+        const text = paste ? $('paste').value :
+          new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+        if (session !== importSession || !modal.open) return;
+        load(text, name, delimiter === 'tab' ? '\t' : delimiter);
+        modal.close();
+      } catch (error) {
+        if (session !== importSession) return;
+        showError(error instanceof TypeError ? 'Unable to decode this file. Save it as UTF-8.' : error.message);
+        $('confirm').disabled = false;
+      }
+    }, 'import');
+    function switchMode(usePaste) {
+      paste = usePaste;
+      $('from-text').setAttribute('aria-pressed', paste);
+      $('from-file').setAttribute('aria-pressed', !paste);
+      $('paste').hidden = !paste;
+      $('drop').hidden = paste;
+      $('error').hidden = true;
+      if (paste) $('paste').focus();
+    }
+    function choose(next) {
+      file = next;
+      $('chosen').textContent = file?.name || 'Choose a file or drop it here';
+      $('error').hidden = true;
+    }
+    $('from-text').onclick = () => switchMode(true);
+    $('from-file').onclick = () => switchMode(false);
+    $('file').onchange = event => choose(event.target.files[0]);
+    $('drop').ondragover = event => {
+      event.preventDefault();
+      $('drop').classList.add('over');
+    };
+    $('drop').ondragleave = () => $('drop').classList.remove('over');
+    $('drop').ondrop = event => {
+      event.preventDefault();
+      $('drop').classList.remove('over');
+      choose(event.dataTransfer.files[0]);
+    };
+    $('restore').onclick = () => {
+      ++importSession;
+      load(sampleCSV);
+      modal.close();
+    };
+  }
+
+  function download() {
+    const data = Rowcheck.exportValid(csv.headers, records);
+    const url = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+    const link = make('a');
+    link.href = url;
+    link.download = fileName.replace(/\.(csv|tsv|txt)$/i, '') + '-valid.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  document.querySelectorAll('[data-icon]').forEach(el => el.prepend(icon(el.dataset.icon)));
+  $('guide').onclick = () => showDialog('Quick guide', 'Got it', null, 'guide');
+  $('import').onclick = openImport;
+  $('export').onclick = download;
+  $('rules').onclick = openRules;
+  $('close').onclick = $('cancel').onclick = () => modal.close();
+  modal.onclose = () => { ++importSession; };
+  $('reset').onclick = () => setView('all');
+  $('prev').onclick = () => { page--; renderTable(); };
+  $('next').onclick = () => { page++; renderTable(); };
+  $('kind').onchange = () => {
+    view = 'issues';
+    page = 0;
+    renderTable();
+  };
+  $('query').oninput = () => { page = 0; renderTable(); };
+  load(sampleCSV);
+})();
+</script>
+</body>
+</html>
